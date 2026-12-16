@@ -17,6 +17,7 @@ import asyncio
 import json
 
 import httpx2
+import jsonschema
 import pytest
 from mcp.server.context import ServerRequestContext
 from mcp.server.mcpserver import Context
@@ -237,6 +238,10 @@ def test_every_tool_reaches_comunio_through_the_server(name: str, arguments: dic
     assert not result.is_error, result.content
     assert result.structured_content is not None
     assert handler.requests, "the tool answered without ever calling Comunio"
+
+    tool = next(tool for tool in asyncio.run(mcp.list_tools()) if tool.name == name)
+    assert tool.output_schema is not None
+    jsonschema.validate(result.structured_content, tool.output_schema)
 
 
 @pytest.mark.parametrize(("name", "arguments"), TOOL_CALLS, ids=[n for n, _ in TOOL_CALLS])

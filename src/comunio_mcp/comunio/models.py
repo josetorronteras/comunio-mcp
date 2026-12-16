@@ -17,22 +17,12 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 class ComunioModel(BaseModel):
     """Base for everything Comunio returns.
 
-    Comunio spells its fields differently from this server, so fields carry a
-    `validation_alias`. Pydantic puts those aliases into the JSON schema, while
-    `model_dump()` emits the field names — the declared output schema then disagrees
-    with every response, and a client that validates structured output rejects all of
-    them. Generating the schema by field name keeps the two in step.
-
-    `by_alias` is taken positionally as well as by keyword, because the caller is the
-    MCP framework rather than this code.
+    Validation aliases read Comunio's API fields. The MCP SDK derives output
+    schemas through TypeAdapter, so use serialization mode for these models and
+    their nested definitions to describe the fields the server actually emits.
     """
 
-    model_config = ConfigDict(populate_by_name=True)
-
-    @classmethod
-    def model_json_schema(cls, by_alias: bool = True, *args: Any, **kwargs: Any) -> dict[str, Any]:
-        kwargs.pop("by_alias", None)
-        return super().model_json_schema(False, *args, **kwargs)
+    model_config = ConfigDict(populate_by_name=True, json_schema_mode_override="serialization")
 
 
 def _empty_to_none(value: Any) -> Any:
